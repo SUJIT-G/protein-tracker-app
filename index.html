@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synthesis: Your Protein Architect</title>
+    <style>
+        /* --- FONTS & RESET --- */
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+        :root {
+            --primary-color: #00f2ea; /* Glowing Cyan/Teal */
+            --secondary-color: #9747FF; /* Accent Purple */
+            --background-dark: #0f172a; /* Deep Blue/Black */
+            --background-light: #1e293b; /* Lighter Slate */
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--background-dark);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        /* --- MAIN APP LAYOUT --- */
+        #app {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            transition: filter 0.3s ease-in-out;
+        }
+        
+        #app.sidebar-open {
+            filter: brightness(0.5);
+        }
+
+        header {
+            width: 100%;
+            text-align: center;
+            padding: 10px 0 20px 0;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: 2px;
+            text-shadow: 0 0 5px var(--primary-color);
+        }
+
+        /* --- DASHBOARD & BIO-FORGE --- */
+        .bio-forge {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 400px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        #helix-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .goal-readout {
+            z-index: 10;
+            text-align: center;
+            background: radial-gradient(circle, rgba(15, 23, 42, 0.8) 0%, rgba(15, 23, 42, 0) 100%);
+            padding: 20px;
+            border-radius: 50%;
+        }
+
+        .goal-readout .intake-display {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-shadow: 0 0 10px var(--primary-color), 0 0 20px var(--primary-color);
+            transition: all 0.3s ease;
+        }
+        
+        .goal-readout .goal-display {
+            font-size: 1.5rem;
+            font-weight: 300;
+            color: var(--text-secondary);
+        }
+
+        .goal-readout .smart-prompt {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: var(--primary-color);
+            min-height: 40px;
+            max-width: 200px;
+        }
+
+        /* --- QUICK ADD BUTTONS --- */
+        .quick-add {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+            margin-top: auto;
+            padding-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .quick-add-btn {
+            background-color: var(--background-light);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            width: 70px;
+            height: 70px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .quick-add-btn:hover {
+            background-color: var(--border-color);
+            border-color: var(--primary-color);
+            box-shadow: 0 0 15px rgba(0, 242, 234, 0.3);
+        }
+        
+        .quick-add-btn svg {
+            width: 24px;
+            height: 24px;
+            stroke: var(--primary-color);
+            margin-bottom: 5px;
+        }
+        
+        .quick-add-btn span {
+            font-size: 0.7rem;
+            font-weight: 400;
+        }
+        
+        /* --- SIDEBAR GUIDE --- */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 90%;
+            max-width: 320px;
+            height: 100%;
+            background-color: var(--background-light);
+            z-index: 200;
+            border-right: 1px solid var(--border-color);
+            box-shadow: 10px 0 30px rgba(0,0,0,0.5);
+            transform: translateX(-100%);
+            transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .sidebar-header h2 {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+        }
+        
+        .close-sidebar-btn {
+            background: none; border: none; font-size: 2rem;
+            color: var(--text-secondary); cursor: pointer; transition: color 0.2s;
+        }
+        .close-sidebar-btn:hover { color: var(--primary-color); }
+
+        .sidebar-content {
+            padding: 20px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+        
+        .guide-section {
+            margin-bottom: 25px;
+        }
+        
+        .guide-section h3 {
+            font-size: 1.1rem;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+        .guide-section h3 svg {
+            width: 20px; height: 20px;
+            margin-right: 10px;
+        }
+        
+        .guide-section p {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+        .guide-section p strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        
+        .sidebar-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 199;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* --- MODAL STYLES --- */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(15, 23, 42, 0.8); backdrop-filter: blur(10px);
+            z-index: 100; display: flex; justify-content: center; align-items: center;
+            opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        
+        .modal.active { opacity: 1; visibility: visible; }
+
+        .modal-content {
+            background-color: var(--background-light); padding: 30px; border-radius: 20px;
+            width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+            border: 1px solid var(--border-color); box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transform: scale(0.95); transition: transform 0.3s ease;
+        }
+        
+        .modal.active .modal-content { transform: scale(1); }
+        
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h2 { color: var(--primary-color); font-size: 1.5rem; }
+        .close-btn { background: none; border: none; color: var(--text-secondary); font-size: 2rem; cursor: pointer; transition: color 0.2s; }
+        .close-btn:hover { color: var(--primary-color); }
+
+        /* --- LOG FOOD MODAL --- */
+        .log-form-group { margin-bottom: 20px; }
+        .log-form-group label { display: block; margin-bottom: 8px; color: var(--text-secondary); }
+        .log-form-group input { width: 100%; padding: 12px; background-color: var(--background-dark); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1rem; }
+        .log-form-group input:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 8px rgba(0, 242, 234, 0.3); }
+        #food-search-results { max-height: 150px; overflow-y: auto; margin-top: 5px; }
+        .food-item { padding: 10px; cursor: pointer; border-radius: 5px; }
+        .food-item:hover { background-color: var(--border-color); }
+        .submit-btn { width: 100%; padding: 15px; background-image: linear-gradient(90deg, var(--primary-color), var(--secondary-color)); border: none; border-radius: 8px; color: white; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 242, 234, 0.3); }
+
+        /* --- RECIPE HUB MODAL --- */
+        .filter-chips { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+        .chip { background-color: var(--background-dark); border: 1px solid var(--border-color); padding: 8px 15px; border-radius: 20px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
+        .chip.active, .chip:hover { background-color: var(--primary-color); color: var(--background-dark); border-color: var(--primary-color); font-weight: 600; }
+        .recipe-grid { display: grid; gap: 20px; grid-template-columns: 1fr; }
+        .recipe-card { background-color: var(--background-dark); border-radius: 15px; overflow: hidden; border: 1px solid var(--border-color); cursor: pointer; transition: all 0.3s ease; }
+        .recipe-card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0,0,0,0.4); }
+        .recipe-card-header { position: relative; height: 150px; }
+        .recipe-card-header img { width: 100%; height: 100%; object-fit: cover; }
+        .recipe-card-header::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to top, rgba(15, 23, 42, 1) 0%, rgba(15, 23, 42, 0) 60%); }
+        .recipe-card-title { position: absolute; bottom: 10px; left: 15px; color: white; font-size: 1.2rem; font-weight: 600; z-index: 2; }
+        .recipe-protein-tag { position: absolute; top: 10px; right: 10px; background-color: var(--primary-color); color: var(--background-dark); padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; z-index: 2; }
+        .recipe-card-details { max-height: 0; overflow: hidden; transition: max-height 0.5s ease-in-out; }
+        .recipe-card.expanded .recipe-card-details { max-height: 500px; /* Adjust as needed */ }
+        .recipe-details-content { padding: 0px 20px 20px 20px; }
+        .recipe-details-content h4 { color: var(--primary-color); margin-top: 15px; margin-bottom: 5px; }
+        .recipe-details-content ul, .recipe-details-content p { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; margin-left: 20px; }
+        .log-recipe-btn { display: block; width: 100%; margin-top: 20px; padding: 12px; background-color: var(--secondary-color); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background-color 0.2s; }
+        .log-recipe-btn:hover { background-color: #8635e8; }
+        
+        /* --- PROGRESS MODAL --- */
+        .progress-section { margin-bottom: 30px; }
+        .progress-section h3 { color: var(--primary-color); margin-bottom: 15px; }
+        .pacing-chart { position: relative; width: 250px; height: 250px; margin: 0 auto; border: 2px solid var(--border-color); border-radius: 50%; }
+        .meal-dot { position: absolute; width: 20px; height: 20px; background-color: var(--primary-color); border-radius: 50%; transform-origin: 125px 125px; /* Center of the chart */ box-shadow: 0 0 10px var(--primary-color); }
+        .pqs-score { text-align: center; font-size: 3rem; font-weight: 700; color: var(--secondary-color); text-shadow: 0 0 10px var(--secondary-color); }
+        .pqs-text { text-align: center; color: var(--text-secondary); }
+
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1>Synthesis</h1>
+        </header>
+
+        <main id="dashboard">
+            <div class="bio-forge">
+                <canvas id="helix-canvas"></canvas>
+                <div class="goal-readout">
+                    <div id="intake-display" class="intake-display">0g</div>
+                    <div id="goal-display" class="goal-display">/ 150g</div>
+                    <p id="smart-prompt" class="smart-prompt">Log your first meal to get started.</p>
+                </div>
+            </div>
+        </main>
+
+        <div class="quick-add">
+            <button class="quick-add-btn" data-modal="log-food-modal">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>Log Food</span>
+            </button>
+            <button class="quick-add-btn" data-modal="recipe-hub-modal">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                <span>Recipes</span>
+            </button>
+            <button class="quick-add-btn" data-modal="progress-modal">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                <span>Progress</span>
+            </button>
+            <button class="quick-add-btn" id="open-guide-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                <span>Guide</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="log-food-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Log Intake</h2>
+                <button class="close-btn">&times;</button>
+            </div>
+            <form id="log-food-form">
+                <div class="log-form-group">
+                    <label for="food-search">Search Food</label>
+                    <input type="text" id="food-search" autocomplete="off" placeholder="e.g., Chicken Breast">
+                    <div id="food-search-results"></div>
+                </div>
+                <div class="log-form-group">
+                    <label for="protein-amount">Protein (g)</label>
+                    <input type="number" id="protein-amount" required placeholder="25">
+                </div>
+                <button type="submit" class="submit-btn">Add to Log</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="recipe-hub-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="recipe-hub-title">Complete Your Day</h2>
+                <button class="close-btn">&times;</button>
+            </div>
+            <div class="filter-chips" id="recipe-filter-chips">
+                <div class="chip active" data-filter="all">All</div>
+                <div class="chip" data-filter="quick">Under 20 Mins</div>
+                <div class="chip" data-filter="vegan">Vegan</div>
+                <div class="chip" data-filter="high-fiber">High Fiber</div>
+            </div>
+            <div class="recipe-grid" id="recipe-grid"></div>
+        </div>
+    </div>
+    
+    <div id="progress-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Your Progress</h2>
+                <button class="close-btn">&times;</button>
+            </div>
+            <div class="progress-section">
+                <h3>Protein Pacing</h3>
+                <div class="pacing-chart" id="pacing-chart"></div>
+            </div>
+            <div class="progress-section">
+                <h3>Protein Quality Score (PQS)</h3>
+                <p class="pqs-score" id="pqs-score">88</p>
+                <p class="pqs-text">Good job on varying your protein sources today!</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sidebar Guide -->
+    <div class="sidebar-overlay"></div>
+    <div id="guide-sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h2>User Guide</h2>
+            <button class="close-sidebar-btn">&times;</button>
+        </div>
+        <div class="sidebar-content">
+            <div class="guide-section">
+                <h3>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zM2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                    The Synthesis Helix
+                </h3>
+                <p>The glowing helix on your dashboard is your <strong>daily progress bar</strong>. As you log protein, it fills from the bottom up, visualizing the process of building and fueling your body.</p>
+            </div>
+            <div class="guide-section">
+                <h3>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    Intelligent Logging
+                </h3>
+                <p>Use the <strong>Log Food</strong> button to add your intake. You can search our database or enter a protein amount manually. For quick additions from recipes, use the "Log This Recipe" button inside a recipe card.</p>
+            </div>
+            <div class="guide-section">
+                <h3>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                    Recipe Hub
+                </h3>
+                <p>The Recipe Hub is smart. It knows how much protein you have left to meet your goal and sorts recipes to help you <strong>"Complete Your Day"</strong> perfectly. Click any recipe to expand it.</p>
+            </div>
+            <div class="guide-section">
+                <h3>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                    Advanced Progress
+                </h3>
+                <p>The <strong>Progress</strong> tab shows more than just totals. The <strong>Pacing Chart</strong> visualizes *when* you ate, and the <strong>PQS</strong> (Protein Quality Score) is a sample metric for how varied your protein sources are.</p>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- STATE MANAGEMENT ---
+            let state = {
+                dailyGoal: 150,
+                currentIntake: 0,
+                log: [], // { name: 'Chicken', protein: 25, time: new Date() }
+            };
+
+            // --- FAKE DATABASES ---
+            const foodDB = [
+                { name: 'Chicken Breast (100g)', protein: 31 },
+                { name: 'Salmon Fillet (100g)', protein: 25 },
+                { name: 'Greek Yogurt (1 cup)', protein: 23 },
+                { name: 'Tofu (100g)', protein: 8 },
+                { name: 'Lentils (1 cup, cooked)', protein: 18 },
+                { name: 'Egg (large)', protein: 6 },
+                { name: 'Whey Protein (1 scoop)', protein: 24 },
+            ];
+            const recipeDB = [
+                { id: 1, name: 'Lemon Herb Chicken & Broccoli', protein: 45, tags: ['quick', 'high-fiber'], image: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjS1XNYa-GW96FNcGMK9LZkMZbI4ZEpFeAPBPIl9AIQQ_9Zw0bAnu0ODRtxsVoo3-ni5wfR75FDrGGK0OljW35NfMKShnDfn5mFx-QZEU4R_0rBw6vbScA_rx-n1WTCKHN9z-Y3weejOv7AxFAYIGW-vhsrzD2IEjSsDWgMYr8U8oBT8Q/s1600/lemon%20herb%20chicken-broccoli.png?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wzNjAzNTV8MHwxfGFsbHx8fHx8fHx8fDE3MTI5ODQ2Njd8&ixlib=rb-4.0.3&q=80&w=400', ingredients: ['Chicken Breast', 'Broccoli', 'Lemon', 'Herbs'], instructions: 'Grill chicken with lemon and herbs. Steam broccoli. Serve together.' },
+                { id: 2, name: 'Spicy Tofu Scramble', protein: 25, tags: ['quick', 'vegan'], image: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjK-ATuZ7AAVPks13VyK1o9SSBA_vZJi5qz2ULCPAsBVNUXdaKgFR4Qalm4Go0V91lOrew8zB_aXoRuHkE34I24kf43GreZEz2aM9gapvwyAzxyUKFBzfgyZlTebV3toPHqGQJN3P4Hke5ZsYLdYtSc7uWUDAkOMvGkDL5oDWGlN9d7vg/s1600/spicy%20tofu%20scramble1.png?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wzNjAzNTV8MHwxfGFsbHx8fHx8fHx8fDE3MTI5ODQ3MTB8&ixlib=rb-4.0.3&q=80&w=400', ingredients: ['Tofu', 'Turmeric', 'Chili Flakes', 'Spinach'], instructions: 'Crumble tofu in a pan. Add spices and spinach. Cook until heated through.' },
+                { id: 3, name: 'Quinoa Salad with Chickpeas', protein: 20, tags: ['vegan', 'high-fiber'], image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wzNjAzNTV8MHwxfGFsbHx8fHx8fHx8fDE3MTI5ODQ3MzZ8&ixlib=rb-4.0.3&q=80&w=400', ingredients: ['Quinoa', 'Chickpeas', 'Cucumber', 'Vinaigrette'], instructions: 'Combine cooked quinoa, chickpeas, and diced veggies. Toss with vinaigrette.' },
+                { id: 4, name: 'Salmon with Asparagus', protein: 35, tags: ['quick'], image: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgFvvhSxw4CHD1vfBBrRqtfThMRRvTtUsvd1jm7g7D-qUmY815-ynUx_6jc8LWGtqBO45z6bnFH-_68FnsWRbojpjqzo29yv1Js_9gDqOlT4pjyK_GC6pTAIFfuMHiHChbUqrStBsV0B55s9g1y8m76xWE-su-v0RzwYfkexElAhtGShw/s1600/salmon%20with%20asparagus1.png?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wzNjAzNTV8MHwxfGFsbHx8fHx8fHx8fDE3MTI5ODQ3Nzh8&ixlib=rb-4.0.3&q=80&w=400', ingredients: ['Salmon Fillet', 'Asparagus', 'Olive Oil'], instructions: 'Roast salmon and asparagus with olive oil at 400°F for 12-15 minutes.' }
+            ];
+
+            // --- DOM ELEMENTS ---
+            const app = document.getElementById('app');
+            const intakeDisplay = document.getElementById('intake-display');
+            const goalDisplay = document.getElementById('goal-display');
+            const smartPrompt = document.getElementById('smart-prompt');
+            const logFoodForm = document.getElementById('log-food-form');
+            const foodSearchInput = document.getElementById('food-search');
+            const foodSearchResults = document.getElementById('food-search-results');
+            const proteinAmountInput = document.getElementById('protein-amount');
+            const recipeGrid = document.getElementById('recipe-grid');
+            const recipeHubTitle = document.getElementById('recipe-hub-title');
+            
+            // --- HELIX CANVAS ANIMATION ---
+            const canvas = document.getElementById('helix-canvas');
+            const ctx = canvas.getContext('2d');
+            let time = 0;
+
+            function resizeCanvas() {
+                const container = document.querySelector('.bio-forge');
+                canvas.width = container.clientWidth;
+                canvas.height = container.clientHeight;
+            }
+
+            function drawHelix() {
+                const w = canvas.width;
+                const h = canvas.height;
+                ctx.clearRect(0, 0, w, h);
+                const progress = Math.min(1, state.currentIntake / state.dailyGoal);
+                const fillHeight = h - (h * 0.8 * progress + h * 0.1);
+
+                // Draw Background (unfilled) Helix
+                drawStrand(time, '#334155', 2);
+                
+                // Draw Foreground (filled) Helix
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, fillHeight, w, h - fillHeight);
+                ctx.clip();
+                drawStrand(time, 'var(--primary-color)', 4, true);
+                ctx.restore();
+
+                time += 0.01;
+                requestAnimationFrame(drawHelix);
+            }
+            
+            function drawStrand(offset, color, lineWidth, withGlow = false) {
+                const w = canvas.width;
+                const h = canvas.height;
+                const amplitude = w * 0.25;
+                const frequency = 4 * Math.PI / h;
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = lineWidth;
+                if (withGlow) {
+                    ctx.shadowColor = 'var(--primary-color)';
+                    ctx.shadowBlur = 10;
+                }
+
+                ['', Math.PI].forEach(phaseOffset => {
+                    ctx.beginPath();
+                    for (let y = 0; y < h; y++) {
+                        const angle = y * frequency + offset + phaseOffset;
+                        const x = w / 2 + amplitude * Math.sin(angle);
+                        y === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                });
+                
+                // Draw rungs
+                for (let y = 0; y < h; y+=20) {
+                     const angle = y * frequency + offset;
+                     const x1 = w / 2 + amplitude * Math.sin(angle);
+                     const x2 = w / 2 + amplitude * Math.sin(angle + Math.PI);
+                     ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+                }
+                ctx.shadowBlur = 0;
+            }
+
+            // --- UI UPDATE FUNCTIONS ---
+            function updateDashboard() {
+                intakeDisplay.textContent = `${Math.round(state.currentIntake)}g`;
+                goalDisplay.textContent = `/ ${state.dailyGoal}g`;
+                updateSmartPrompt();
+            }
+
+            function updateSmartPrompt() {
+                const hour = new Date().getHours();
+                const remaining = state.dailyGoal - state.currentIntake;
+
+                if (state.currentIntake === 0) {
+                    smartPrompt.textContent = "Log your first meal to get started.";
+                } else if (remaining <= 0) {
+                    smartPrompt.textContent = "Daily goal synthesized! Excellent work.";
+                } else if (hour < 12) {
+                    smartPrompt.textContent = "Morning intake strong. Aim for a protein-rich lunch.";
+                } else if (hour < 17) {
+                    smartPrompt.textContent = `You're on track. Aim for ~${Math.round(remaining / 2)}g for your next meal.`;
+                } else {
+                    smartPrompt.textContent = `Final push! ${Math.round(remaining)}g remaining for dinner.`;
+                }
+            }
+            
+            function renderRecipes(filter = 'all') {
+                recipeGrid.innerHTML = '';
+                const remaining = Math.max(0, state.dailyGoal - state.currentIntake);
+                recipeHubTitle.textContent = `Complete Your Day (${remaining}g left)`;
+                let filteredRecipes = recipeDB.slice().sort((a, b) => Math.abs(a.protein - remaining) - Math.abs(b.protein - remaining));
+                if (filter !== 'all') {
+                    filteredRecipes = filteredRecipes.filter(r => r.tags.includes(filter));
+                }
+                if (filteredRecipes.length === 0) {
+                    recipeGrid.innerHTML = `<p class="text-secondary">No recipes match your filter.</p>`; return;
+                }
+                filteredRecipes.forEach(recipe => {
+                    const card = document.createElement('div');
+                    card.className = 'recipe-card';
+                    card.innerHTML = `
+                        <div class="recipe-card-header">
+                            <img src="${recipe.image}" alt="${recipe.name}">
+                            <div class="recipe-card-title">${recipe.name}</div>
+                            <div class="recipe-protein-tag">${recipe.protein}g</div>
+                        </div>
+                        <div class="recipe-card-details">
+                            <div class="recipe-details-content">
+                                <h4>Ingredients</h4><ul>${recipe.ingredients.map(i => `<li>${i}</li>`).join('')}</ul>
+                                <h4>Instructions</h4><p>${recipe.instructions}</p>
+                                <button class="log-recipe-btn" data-protein="${recipe.protein}" data-name="${recipe.name}">Log This Recipe</button>
+                            </div>
+                        </div>`;
+                    recipeGrid.appendChild(card);
+                });
+            }
+
+            function updatePacingChart() {
+                const chart = document.getElementById('pacing-chart');
+                chart.innerHTML = ''; // Clear previous dots
+                state.log.forEach(item => {
+                    const hour = item.time.getHours();
+                    const angle = (hour / 24) * 360 - 90; // -90 to start at top
+                    const dot = document.createElement('div');
+                    dot.className = 'meal-dot';
+                    dot.style.transform = `rotate(${angle}deg) translate(125px)`;
+                    dot.title = `${item.name} (${item.protein}g) at ${item.time.toLocaleTimeString()}`;
+                    chart.appendChild(dot);
+                });
+            }
+
+            // --- EVENT HANDLERS ---
+            function handleAddProtein(amount, name) {
+                if (!amount || amount <= 0) return;
+                state.currentIntake += parseFloat(amount);
+                state.log.push({ name: name, protein: parseFloat(amount), time: new Date() });
+                updateDashboard();
+                closeAllModals();
+            }
+
+            logFoodForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                handleAddProtein(proteinAmountInput.value, foodSearchInput.value || 'Manual Entry');
+                logFoodForm.reset();
+            });
+            
+            foodSearchInput.addEventListener('input', () => {
+                const query = foodSearchInput.value.toLowerCase();
+                foodSearchResults.innerHTML = '';
+                if(query.length < 2) return;
+                const results = foodDB.filter(f => f.name.toLowerCase().includes(query));
+                results.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'food-item'; div.textContent = item.name;
+                    div.addEventListener('click', () => {
+                        foodSearchInput.value = item.name; proteinAmountInput.value = item.protein; foodSearchResults.innerHTML = '';
+                    });
+                    foodSearchResults.appendChild(div);
+                });
+            });
+
+            recipeGrid.addEventListener('click', (e) => {
+                const cardHeader = e.target.closest('.recipe-card-header');
+                if (cardHeader) cardHeader.parentElement.classList.toggle('expanded');
+                const logBtn = e.target.closest('.log-recipe-btn');
+                if (logBtn) handleAddProtein(logBtn.dataset.protein, logBtn.dataset.name);
+            });
+            
+            document.getElementById('recipe-filter-chips').addEventListener('click', (e) => {
+                if (e.target.classList.contains('chip')) {
+                    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+                    e.target.classList.add('active');
+                    renderRecipes(e.target.dataset.filter);
+                }
+            });
+
+            // --- MODAL & SIDEBAR CONTROLS ---
+            const modals = document.querySelectorAll('.modal');
+            const openModalBtns = document.querySelectorAll('.quick-add-btn[data-modal]');
+            const closeModalBtns = document.querySelectorAll('.close-btn');
+            const guideSidebar = document.getElementById('guide-sidebar');
+            const sidebarOverlay = document.querySelector('.sidebar-overlay');
+            const openGuideBtn = document.getElementById('open-guide-btn');
+            const closeGuideBtn = document.querySelector('.close-sidebar-btn');
+
+            function openModal(id) {
+                const modal = document.getElementById(id);
+                if (modal) {
+                    modal.classList.add('active');
+                    if(id === 'recipe-hub-modal') renderRecipes();
+                    if(id === 'progress-modal') updatePacingChart();
+                }
+            }
+            function closeAllModals() { modals.forEach(modal => modal.classList.remove('active')); }
+            
+            function openSidebar() {
+                guideSidebar.classList.add('active');
+                sidebarOverlay.classList.add('active');
+                app.classList.add('sidebar-open');
+            }
+            function closeSidebar() {
+                guideSidebar.classList.remove('active');
+                sidebarOverlay.classList.remove('active');
+                app.classList.remove('sidebar-open');
+            }
+
+            openModalBtns.forEach(btn => btn.addEventListener('click', () => openModal(btn.dataset.modal)));
+            closeModalBtns.forEach(btn => btn.addEventListener('click', closeAllModals));
+            modals.forEach(modal => modal.addEventListener('click', (e) => e.target === modal && closeAllModals()));
+            
+            openGuideBtn.addEventListener('click', openSidebar);
+            closeGuideBtn.addEventListener('click', closeSidebar);
+            sidebarOverlay.addEventListener('click', closeSidebar);
+
+            // --- INITIALIZATION ---
+            function init() {
+                resizeCanvas();
+                window.addEventListener('resize', resizeCanvas);
+                updateDashboard();
+                drawHelix();
+            }
+
+            init();
+        });
+    </script>
+</body>
+</html>
