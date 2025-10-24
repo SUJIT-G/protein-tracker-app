@@ -1,13 +1,13 @@
 # Synthesis: Your Protein Architect
 
-![License](https://img.shields.io/badge/License-MIT-blue.svg)
+![License](#)
 
 Synthesis is a futuristic and visually unique protein tracking web application. It reframes the simple act of food logging into an engaging experience of "building" and fueling your body. Built with pure HTML, CSS, and JavaScript, this single-file application is lightweight, portable, and easy to explore.
 
 ![Synthesis Demo GIF](#)
 
 
-**[View Live Demo](#)** 
+**[View Live Demo](https://sujit-g.github.io/protein-tracker-app/)** 
 
 
 ---
@@ -59,5 +59,6 @@ Since this is a single-file application, getting started is incredibly simple.
     ```
 
 ## 📂 File Structure
+
 
 The entire application is contained within a **single HTML file**. This was done for simplicity and to demonstrate how much can be achieved without a complex project setup.
